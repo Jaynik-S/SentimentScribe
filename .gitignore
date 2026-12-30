@@ -4,6 +4,14 @@ deploy/aws/.state/
 target/
 .vscode/
 docs/files
+.hyperframes-demo/
+
+# OS & temp files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
 
 #backend
 backend/sentimentscribe-prod.pem
@@ -22,9 +30,7 @@ frontend/.npm-cache/
 frontend/dist
 frontend/dist-ssr
 frontend/*.local
-frontend/!.vscode/extensions.json
 frontend/.idea
-frontend/.DS_Store
 frontend/*.suo
 frontend/*.ntvs*
 frontend/*.njsproj

@@ -1,165 +1,205 @@
-# SentimentScribe
+<p align="center">
+  <img src="frontend/public/icon.png" alt="SentimentScribe icon" width="88" />
+</p>
 
-Privacy-first journaling with end-to-end encrypted entries, offline-first sync, and intelligent music/movie recommendations.
+<h1 align="center">SentimentScribe</h1>
 
-**Live**: https://sentimentscribe.cloud
+<p align="center">
+  <strong>Privacy-first journaling with client-side AES-GCM encryption, offline-first sync, and on-demand music &amp; movie recommendations.</strong>
+</p>
 
----
-
-## 🎬 Demo
-
-A quick walkthrough of SentimentScribe's core flow: unlocking locally with a passphrase (`AES-GCM` client-side encryption), writing and saving offline with IndexedDB sync, extracting keywords on demand, and generating Spotify & TMDb mood recommendations.
+<p align="center">
+  <a href="https://sentimentscribe.cloud">Live App</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#getting-started">Getting Started</a> ·
+  <a href="#how-it-works">How It Works</a> ·
+  <a href="#privacy-model">Privacy Model</a>
+</p>
 
 https://github.com/user-attachments/assets/125ce119-41ab-434d-91d5-bc919bfa8311
 
 ---
 
-## 📘 Project Overview
+## Overview
 
-SentimentScribe is a modern journaling app designed for people who want the benefits of reflection and mood tracking without giving up privacy. It pairs a calm editorial writing experience with optional, on-demand analysis and media recommendations.
+Most journaling apps force a trade-off between privacy and insight: either your entries sit in plaintext on a server so an algorithm can analyze them, or you write in an isolated local file with no reflection tools or multi-device sync.
 
-What makes it unique is how its privacy priorities shape the architecture: entries are encrypted in the browser before leaving the device (the server stores ciphertext only), the app works offline with an IndexedDB-backed cache and sync queue, and recommendations are generated only when you explicitly request them.
+**SentimentScribe** separates storage from analysis:
 
-![Home](docs/images/home.png)
+- **Zero-plaintext storage:** Entries are encrypted in your browser with the Web Crypto API (`PBKDF2-SHA256` + `AES-GCM`) before leaving the device. PostgreSQL stores ciphertext, IVs, and algorithm metadata only.
+- **Offline-first writing:** Encrypted records are cached in IndexedDB with a local sync queue so you can draft, edit, and delete offline without losing work.
+- **Opt-in recommendations:** Keyword extraction (Stanford CoreNLP) and media suggestions (Spotify + TMDb) run only when you explicitly request them—never as a background job.
 
----
-
-## 🌐 How to Use
-
-Open https://sentimentscribe.cloud and:
-
-1. **Create an account** (or sign in).
-2. **Unlock your diary** with your passphrase (used to derive an `AES-GCM` encryption key locally via Web Crypto).
-3. **Write and save entries**—entries are encrypted locally, remain available offline in IndexedDB, and sync automatically when you're back online.
-4. **Extract keywords & get recommendations** on demand whenever you want thematic tags or Spotify + TMDb suggestions matched to your entry.
-
-![Sign In](docs/images/sign-in.png)
+![SentimentScribe Home view listing decrypted diary entries](docs/images/home.png)
 
 ---
 
-## ✨ Features
+## Features
 
-![Home + Offline Indicator](docs/images/home-offline.png)
+| Capability | When it helps | What you get |
+| --- | --- | --- |
+| **Client-side E2EE (`AES-GCM`)** | You want cloud sync without trusting the server with diary text. | Passphrase derives an in-memory key via `PBKDF2-SHA256`; titles and bodies are encrypted before sync and cleared on lock or tab close. |
+| **Offline-first IndexedDB sync** | Writing on a flight, commute, or flaky connection. | Edits and deletes queue locally (`Sync pending`) with dirty/tombstone tracking so server refreshes never clobber offline work. |
+| **On-demand keyword analysis** | Surfacing recurring themes without a forced mood-tracker form. | Click **Show Keywords** on any entry to extract key phrases via Stanford CoreNLP only when you ask. |
+| **Spotify & TMDb recommendations** | Turning a short reflection into a fitting soundtrack or film. | Ranked song and movie cards matched to extracted themes, with paginated **Load more** browsing (up to 5 pages). |
+| **Stateless JWT auth** | Keeping account sessions lightweight and scoped per user. | Short-lived bearer tokens (`HS256`) authenticate `/api/**` calls independently of your local encryption passphrase. |
 
-- **Secure user authentication (JWT-based)**
-  - Account registration/login issues a short-lived JWT used for API requests.
-  - Per-user authorization ensures entries are scoped to the authenticated user.
+### Offline Sync Indicator
 
-- **Encrypted diary entries (end-to-end encryption)**
-  - Entries are encrypted client-side using Web Crypto (AES-GCM) before they are saved or synced.
-  - The backend persists ciphertext fields and encryption metadata only.
+![Offline indicator showing a pending local sync item](docs/images/home-offline.png)
 
-![Diary Entry](docs/images/diary-entry.png)
+### Diary Editor & On-Demand Keywords
 
-- **Offline-first journaling with sync**
-  - Encrypted entries are cached in IndexedDB and can be created/edited offline.
-  - A sync queue replays upserts/deletes when online, with a UI indicator for pending work.
+![Diary Entry editor with extracted keyword chips and entry metadata](docs/images/diary-entry.png)
 
-- **Keyword extraction & analysis**
-  - On-demand keyword extraction helps summarize themes without forcing a “mood tracker” workflow.
-  - Analysis runs when you request it (not as a background job).
+### Spotify & TMDb Recommendations
 
-![Song Recommendations](docs/images/recommendations-1.png)
+![Spotify song recommendations matched to a diary entry](docs/images/recommendations-1.png)
 
-- **Spotify & TMDb recommendations**
-  - Generates music and movie suggestions using extracted keywords as a “mood + theme” signal.
-  - Designed to be useful with short entries, not just long-form writing.
-
-- **Pagination & load-more recommendations**
-  - Recommendations are grouped into pages with “Load more” controls so results stay fast and readable.
-
-![Movie Recommendations](docs/images/recommendations-2.png)
+![TMDb movie recommendations matched to a diary entry](docs/images/recommendations-2.png)
 
 ---
 
-## 🛠️ Technical Details
+## Getting Started
 
-### Backend (Spring Boot)
+### Use the Live App
 
-- **Spring Boot REST API** serving `/api/**` endpoints (auth, entries, analysis, recommendations).
-- **Clean Architecture-inspired structure**:
-  - `domain/` for core entities/value objects
-  - `usecase/` for interactors + ports (framework-agnostic business rules)
-  - `web/` for controllers + DTOs
-  - `persistence/postgres/` for Postgres adapters/entities/repositories
-- **JWT authentication** with stateless security (bearer tokens) and protected endpoints.
-- **Flyway migrations** manage schema evolution (see `backend/src/main/resources/db/migration/`).
+Open **[https://sentimentscribe.cloud](https://sentimentscribe.cloud)**:
 
-### Frontend (React + Vite)
+1. **Create an account** or sign in.
+2. **Unlock your diary** with your encryption passphrase (derives your local `AES-GCM` key in memory).
+3. **Write and save entries** (title up to 30 characters; body 100–5,000 characters)—saved locally to IndexedDB and synced automatically when online.
+4. **Extract keywords or fetch recommendations** on demand whenever you want thematic tags or Spotify/TMDb matches.
 
-- **React + TypeScript SPA** built with Vite.
-- **Clear component/page structure** under `frontend/src/pages` and `frontend/src/components`.
-- **API integration** via a single request layer (`frontend/src/api/http.ts`) with typed DTOs and JWT attachment.
-- **Crypto & offline modules** are intentionally separated:
-  - `frontend/src/crypto` (key derivation + encryption envelope)
-  - `frontend/src/offline` (IndexedDB stores + sync engine)
+![Sign in screen](docs/images/sign-in.png)
 
-### Database (PostgreSQL)
+### Run Locally
 
-- **PostgreSQL** stores user accounts and diary entries.
-- **Ciphertext-only entry storage**:
-  - Entry rows contain ciphertext + IVs + algorithm/version metadata.
-  - Unique constraints scope entries to a user + storage path.
-- **Migration strategy**:
-  - Flyway versioned SQL migrations apply automatically on startup in the `postgres` profile.
+#### Prerequisites
+
+- **Java 21** and **Maven 3.9+** (backend uses Spring Boot `3.5.9`)
+- **Node.js 20+** and **npm** (frontend uses React 19 + Vite 7)
+- **PostgreSQL 15+** (or Docker to run Postgres locally)
+- Optional for recommendations: **Spotify Web API** credentials (`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`) and a **TMDb API key** (`TMDB_API_KEY`)
+
+#### 1. Start PostgreSQL
+
+Start a local database matching the default `postgres` profile (`sentiment_scribe`, user `diary`, password `diary`):
+
+```bash
+docker run --name sentimentscribe-pg \
+  -e POSTGRES_DB=sentiment_scribe \
+  -e POSTGRES_USER=diary \
+  -e POSTGRES_PASSWORD=diary \
+  -p 5432:5432 \
+  -d postgres:15
+```
+
+Flyway migrations ([`V1__init.sql`](backend/src/main/resources/db/migration/V1__init.sql)) run automatically when the backend starts.
+
+#### 2. Run the Backend (`http://localhost:8080`)
+
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+#### 3. Run the Frontend (`http://localhost:3000`)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`. The frontend defaults `VITE_API_BASE_URL` to `http://localhost:8080`, and the backend's default CORS allowlist permits `http://localhost:3000` and `http://127.0.0.1:3000`.
+
+#### Verification & Build Commands
+
+```bash
+# Frontend: typecheck, unit tests (Vitest), lint, and production bundle
+cd frontend
+npm run test:run
+npm run lint
+npm run build
+
+# Backend: compile and run tests (integration tests use Testcontainers + Docker)
+cd backend
+mvn test
+```
+
+<details>
+<summary>Environment variables & configuration reference</summary>
+
+| Variable | Default (dev) | Purpose |
+| --- | --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `postgres` | Active Spring profile (`application-postgres.yml`). |
+| `POSTGRES_URL` | `jdbc:postgresql://localhost:5432/sentiment_scribe` | PostgreSQL JDBC connection URL. |
+| `POSTGRES_USER` | `diary` | Database username. |
+| `POSTGRES_PASSWORD` | `diary` | Database password. |
+| `SENTIMENTSCRIBE_JWT_SECRET` | dev placeholder | HS256 JWT signing secret (must override in production). |
+| `SENTIMENTSCRIBE_JWT_ISSUER` | `sentimentscribe` | JWT issuer claim. |
+| `SENTIMENTSCRIBE_JWT_TTL_SECONDS` | `3600` | Access token lifetime in seconds. |
+| `SENTIMENTSCRIBE_CORS_ORIGINS` | *(empty)* | Comma-separated CORS origin allowlist (overrides single-origin defaults). |
+| `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | *(empty)* | Required for Spotify song recommendations. |
+| `TMDB_API_KEY` | *(empty)* | Required for TMDb movie recommendations. |
+| `VITE_API_BASE_URL` | `http://localhost:8080` | Build-time API base URL for the Vite SPA. |
+
+</details>
 
 ---
 
-## 🔐 Privacy & Security Model
+## How It Works
 
-SentimentScribe is built around a simple rule: **the backend should never need plaintext diary content to store your journal.**
+When you save an entry, the browser encrypts the title and body into a versioned `AES-GCM` envelope (`titleCiphertext`, `titleIv`, `bodyCiphertext`, `bodyIv`, `algo`, `version`), writes it to IndexedDB immediately, and enqueues an upsert in the offline sync queue. When online, the sync engine replays queued ciphertext to the Spring Boot API, which persists it in PostgreSQL without ever seeing plaintext.
 
-- **Client-side encryption (Web Crypto API)**
-  - The browser derives a key from a passphrase (PBKDF2 parameters are provided per user).
-  - Entries are encrypted with **AES-GCM** into a small “envelope” containing ciphertext + IVs + metadata.
-- **Backend stores ciphertext only**
-  - The API persists encrypted fields and cannot decrypt entries on its own.
-- **Keys never leave the device**
-  - The derived key is held in memory only and is cleared when you lock or close the tab.
-- **JWT-based stateless authentication**
-  - JWTs authenticate API requests; encryption keys are a separate, client-side concern.
+When you explicitly click **Show Keywords** or **Get Media Recommendations**, the selected entry text is sent over HTTPS to `/api/analysis` or `/api/recommendations`, where Stanford CoreNLP extracts key phrases and queries Spotify and TMDb.
 
-Important product note: **analysis and recommendations are opt-in actions**. When you request keywords or recommendations, the text you submit is sent to the backend so it can run NLP and query third-party APIs.
+```mermaid
+flowchart LR
+    User["User in Browser"] --> Crypto["Web Crypto (PBKDF2 + AES-GCM)"]
+    Crypto --> IDB["IndexedDB Cache & Sync Queue"]
+    IDB -->|"Ciphertext only (HTTPS + JWT)"| API["Spring Boot REST API"]
+    API --> PG["PostgreSQL (ciphertext + IVs)"]
+    User -.->|"Opt-in action only"| NLP["CoreNLP Keyword Extraction"]
+    NLP --> Media["Spotify & TMDb APIs"]
+    Media --> User
+```
 
----
+### Repository Structure
 
-## 📴 Offline Support
+- `frontend/src/pages/` & `frontend/src/components/` — React + TypeScript SPA views (`LoginPage`, `RegisterPage`, `UnlockPage`, `HomeMenuPage`, `DiaryEntryPage`, `RecommendationPage`) and shared UI (`OfflineIndicator`, `EntriesTable`, `SongsTable`, `MoviesTable`).
+- `frontend/src/crypto/` — Passphrase key derivation (`kdf.ts`), `AES-GCM` primitives (`aesGcm.ts`), and versioned entry envelopes (`envelope.ts`, `diaryCrypto.ts`).
+- `frontend/src/offline/` — IndexedDB repositories (`db.ts`, `entriesRepo.ts`, `syncQueueRepo.ts`) and queue replay engine (`syncEngine.ts`).
+- `frontend/src/api/` — Typed fetch wrapper (`http.ts`) attaching JWT bearer tokens and handling `401` session resets.
+- `backend/src/main/java/com/sentimentscribe/` — Clean Architecture layers:
+  - `domain/` — Core entities and value objects.
+  - `usecase/` — Framework-agnostic interactors and port interfaces.
+  - `web/` — Spring REST controllers (`AuthController`, `EntriesController`, `AnalysisController`, `RecommendationsController`, `HealthController`) and DTOs.
+  - `persistence/postgres/` — JPA entities, repositories, and Postgres adapters.
+- `deploy/ec2/` — Production Docker Compose stack (`Postgres 15`, Spring Boot container, `Caddy` TLS reverse proxy) and AWS SSM environment rendering scripts.
 
-Offline mode is designed to be practical (not “demo offline”):
+<details>
+<summary>Production deployment architecture (AWS S3 + CloudFront + EC2)</summary>
 
-- **IndexedDB** stores encrypted entry records locally (ciphertext only).
-- **Sync queue** captures edits and deletes while offline and replays them when online.
-- **Conflict handling (high level)**
-  - Local records track “dirty” updates and tombstones so server refreshes don’t overwrite offline edits.
-  - Sync retries stop on first failure to avoid cascading bad state; the UI surfaces pending work.
+- **Frontend:** Built with `npm run build` (`VITE_API_BASE_URL` baked at build time) into `frontend/dist/` and served statically from **AWS S3** behind **CloudFront**.
+- **Backend:** Multi-stage Docker image ([`backend/Dockerfile`](backend/Dockerfile), Eclipse Temurin 21 JRE) deployed on **AWS EC2** via [`deploy/ec2/docker-compose.prod.yml`](deploy/ec2/docker-compose.prod.yml) behind **Caddy** for automatic HTTPS termination.
+- **Secrets & config:** Database credentials, JWT secret, Spotify/TMDb keys, and CORS allowlists are stored in **AWS SSM Parameter Store** and rendered onto the host via [`deploy/ec2/render-env-from-ssm.sh`](deploy/ec2/render-env-from-ssm.sh).
 
----
-
-## 🧰 Technologies & APIs
-
-- [Java](https://www.java.com/) / [Spring Boot](https://spring.io/projects/spring-boot)
-- [React](https://react.dev/) + [Vite](https://vitejs.dev/)
-- [PostgreSQL](https://www.postgresql.org/)
-- [Docker](https://www.docker.com/)
-- AWS: [EC2](https://aws.amazon.com/ec2/), [S3](https://aws.amazon.com/s3/), [CloudFront](https://aws.amazon.com/cloudfront/), [SSM Parameter Store](https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html)
-- [Spotify Web API](https://developer.spotify.com/documentation/web-api)
-- [TMDb API](https://developer.themoviedb.org/docs)
-- [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API)
-- [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)
+</details>
 
 ---
 
-## 🚀 Deployment Overview
+## Privacy Model
 
-SentimentScribe is deployed with “real” production constraints in mind: static hosting for the SPA, a containerized API, and managed configuration.
+- **Key derivation & lifecycle:** Per-user PBKDF2 salt and iteration parameters are stored in `users` (`e2ee_kdf`, `e2ee_salt`, `e2ee_iterations`). The derived `CryptoKey` lives in browser memory only and is discarded when you click **Lock** or close the tab.
+- **Ciphertext-only persistence:** `diary_entries` stores encrypted title/body fields, IVs, and envelope version metadata—never plaintext.
+- **Conflict-safe offline queue:** Local IndexedDB records track dirty updates and soft-delete tombstones so refreshes do not overwrite offline edits; queue retries halt on the first failure and surface pending work in the UI.
+- **Explicit analysis boundary:** NLP keyword extraction and third-party media lookups are strictly opt-in; plaintext is transmitted only for the specific entry you choose to analyze.
 
-- **Frontend (S3 + CloudFront)**
-  - The React app builds to static files (`frontend/dist`) and is served via S3 behind CloudFront for global caching and HTTPS.
-  - The frontend points at the API using `VITE_API_BASE_URL` at build time.
-- **Backend (Docker on AWS EC2)**
-  - The Spring Boot API is built into a Docker image and run on EC2 (see `deploy/ec2/docker-compose.prod.yml`).
-  - A reverse proxy terminates HTTPS and routes traffic to the API container.
-- **Configuration (SSM Parameter Store)**
-  - Secrets and environment-specific values (DB creds, JWT secret, API keys, CORS allowlist) are stored in SSM and rendered into environment variables for the running containers.
+---
 
-This architecture keeps the frontend cheap and fast to serve, isolates backend concerns behind a stable API, and supports incremental hardening without rewriting the app.
+## License & Credits
+
+- **License:** No root `LICENSE` file is currently included in this repository (and `frontend/package.json` is marked `"private": true`; `backend/pom.xml` declares no license block). All rights remain with the repository author unless a license is added.
+- **APIs & libraries:** Powered by [Spring Boot](https://spring.io/projects/spring-boot), [React](https://react.dev/), [Vite](https://vitejs.dev/), [PostgreSQL](https://www.postgresql.org/), [Stanford CoreNLP](https://stanfordnlp.github.io/CoreNLP/), [Spotify Web API](https://developer.spotify.com/documentation/web-api), [TMDb API](https://developer.themoviedb.org/docs), [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API), and [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API).

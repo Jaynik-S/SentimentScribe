@@ -2,19 +2,25 @@
 
 Privacy-first journaling with end-to-end encrypted entries, offline-first sync, and intelligent music/movie recommendations.
 
-<!-- ~~**Live**: https://sentimentscribe.cloud~~ [OUT OF SERVICE]   -->
-
 **Live**: https://sentimentscribe.cloud
+
+---
+
+## 🎬 Demo
+
+A quick walkthrough of SentimentScribe's core flow: unlocking locally with a passphrase (`AES-GCM` client-side encryption), writing and saving offline with IndexedDB sync, extracting keywords on demand, and generating Spotify & TMDb mood recommendations.
+
+https://github.com/user-attachments/assets/125ce119-41ab-434d-91d5-bc919bfa8311
 
 ---
 
 ## 📘 Project Overview
 
-SentimentScribe is a modern journaling app designed for people who want the benefits of reflection and mood tracking without giving up privacy. It pairs a clean writing experience with optional analysis and recommendations.
+SentimentScribe is a modern journaling app designed for people who want the benefits of reflection and mood tracking without giving up privacy. It pairs a calm editorial writing experience with optional, on-demand analysis and media recommendations.
 
-What makes it unique is the way the product priorities shape the architecture: entries are encrypted in the browser (the server stores ciphertext only), the app works offline with an IndexedDB-backed cache + sync queue, and recommendations are generated on demand from the text you choose to analyze.
+What makes it unique is how its privacy priorities shape the architecture: entries are encrypted in the browser before leaving the device (the server stores ciphertext only), the app works offline with an IndexedDB-backed cache and sync queue, and recommendations are generated only when you explicitly request them.
 
-![Sign In](docs/images/home.png)
+![Home](docs/images/home.png)
 
 ---
 
@@ -23,9 +29,9 @@ What makes it unique is the way the product priorities shape the architecture: e
 Open https://sentimentscribe.cloud and:
 
 1. **Create an account** (or sign in).
-2. **Unlock your diary** with your passphrase (used to derive an encryption key locally).
-3. **Write entries** and save them—entries stay available offline and sync when you’re back online.
-4. **Analyze & get recommendations** when you want insights (keywords) or media suggestions (Spotify + TMDb).
+2. **Unlock your diary** with your passphrase (used to derive an `AES-GCM` encryption key locally via Web Crypto).
+3. **Write and save entries**—entries are encrypted locally, remain available offline in IndexedDB, and sync automatically when you're back online.
+4. **Extract keywords & get recommendations** on demand whenever you want thematic tags or Spotify + TMDb suggestions matched to your entry.
 
 ![Sign In](docs/images/sign-in.png)
 
@@ -53,7 +59,7 @@ Open https://sentimentscribe.cloud and:
   - On-demand keyword extraction helps summarize themes without forcing a “mood tracker” workflow.
   - Analysis runs when you request it (not as a background job).
 
-![Recommendations](docs/images/recommendations-1.png)
+![Song Recommendations](docs/images/recommendations-1.png)
 
 - **Spotify & TMDb recommendations**
   - Generates music and movie suggestions using extracted keywords as a “mood + theme” signal.
@@ -62,7 +68,8 @@ Open https://sentimentscribe.cloud and:
 - **Pagination & load-more recommendations**
   - Recommendations are grouped into pages with “Load more” controls so results stay fast and readable.
 
-![Recommendations](docs/images/recommendations-2.png)
+![Movie Recommendations](docs/images/recommendations-2.png)
+
 ---
 
 ## 🛠️ Technical Details
